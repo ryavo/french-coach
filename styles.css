@@ -72,3 +72,12 @@ nav button span{font-size:.7rem}nav button.on{color:var(--pri)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:#222;color:#fff;padding:10px 16px;border-radius:12px;max-width:90vw;opacity:0;pointer-events:none;transition:.25s;z-index:10;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:900px){#app{padding-top:32px}}
+
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.btn.topic{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px}.btn.topic .ti{font-size:2rem}
+.dirbar{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0}
+.langtag{font-weight:700;color:var(--pri);min-width:90px;text-align:center}
+textarea#tin{width:100%;font:inherit;font-size:1.15rem;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.toutext{font-size:1.4rem;min-height:3.2rem;padding:8px 0;white-space:pre-wrap;word-break:break-word;color:var(--pri)}
+.toutext.empty::before{content:'The translation appears here';color:var(--mut);font-size:1rem}
+.tools{justify-content:flex-start;gap:8px;margin-top:8px;flex-wrap:wrap}

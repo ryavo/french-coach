@@ -10,6 +10,10 @@ explains the logic of each sentence word by word, and adapts to your level (A1 �
 - **iPhone / iPad:** open in Safari → Share → *Add to Home Screen*. (Voice recognition on iOS works in Safari, not in the home-screen icon; typing and listening still work there.)
 - **Mac Safari:** File → *Add to Dock*.
 
+## Features
+- Practice by topic: Food & Drink and Travel.
+- Translator: English ⇄ French, type or speak, with instant results (uses the free MyMemory service for text beyond the app's own phrases).
+
 ## Notes
 - Speech recognition uses your browser's built-in service (Chrome, Edge, Safari). Firefox has no speech recognition: you can still listen and type.
 - Everything is stored on your device only. No account, no tracking.

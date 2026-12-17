@@ -17,6 +17,12 @@ function load(){ try { return Object.assign(defaults(), JSON.parse(localStorage.
 let st = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
 const P = id => window.PHRASES.find(p => p.id === id);
+const TOPICS = {
+  food:{label:'Food & Drink', icon:'🍽️', ids:['l1-18','l1-19','l1-20','l2-03','l2-05','l2-06','l2-07','l2-16','l2-17','l2-18','l3-01','l3-02','l3-12','l3-16','l3-17']},
+  travel:{label:'Travel', icon:'✈️', ids:['l1-12','l1-13','l2-09','l2-14','l2-19','l2-20','l2-21','l3-03','l3-06','l3-13','l3-14','l3-15','l3-18','l3-19']}
+};
+const pool = () => S.topic ? window.PHRASES.filter(p => TOPICS[S.topic].ids.includes(p.id)) : window.PHRASES.filter(p => p.lvl <= st.level);
+const topicPct = k => Math.round(100 * TOPICS[k].ids.filter(id => st.items[id] && st.items[id].box >= 2).length / TOPICS[k].ids.length);
 const today = () => new Date().toISOString().slice(0,10);
 
 // ------------------------------------------------------------------ speech output
@@ -42,10 +48,10 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const canListen = !!SR && !(isIOS && standalone); // iOS home-screen apps cannot use speech recognition
-function listenOnce(onInterim){
+function listenOnce(onInterim, lang){
   return new Promise((resolve, reject) => {
     const r = new SR(); let alts = [], finished = false;
-    r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+    r.lang = lang || 'fr-FR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
     r.onresult = e => {
       const R = e.results[e.results.length-1];
       if (R.isFinal) alts = Array.from(R).map(a => a.transcript); else onInterim(R[0].transcript);
@@ -121,9 +127,9 @@ function tipsFor(res, item){
 // ------------------------------------------------------------------ adaptive engine
 const item = id => st.items[id] || (st.items[id] = {box:0, due:0, seen:0, best:0});
 function levelItems(l){ return window.PHRASES.filter(p => p.lvl === l); }
-function dueItems(){ const now = Date.now(); return window.PHRASES.filter(p => p.lvl <= st.level && st.items[p.id] && st.items[p.id].seen && st.items[p.id].due <= now)
+function dueItems(){ const now = Date.now(); return pool().filter(p => st.items[p.id] && st.items[p.id].seen && st.items[p.id].due <= now)
   .sort((a,b) => st.items[a.id].due - st.items[b.id].due); }
-function newItems(){ return window.PHRASES.filter(p => p.lvl <= st.level && !(st.items[p.id] && st.items[p.id].seen)).sort((a,b) => b.lvl - a.lvl || a.id.localeCompare(b.id)); }
+function newItems(){ return pool().filter(p => !(st.items[p.id] && st.items[p.id].seen)).sort((a,b) => (S.topic ? a.lvl - b.lvl : b.lvl - a.lvl) || a.id.localeCompare(b.id)); }
 function mastery(l){ const L = levelItems(l); return L.filter(p => st.items[p.id] && st.items[p.id].box >= 2).length / L.length; }
 function pickNext(exclude){
   const due = dueItems().filter(p => p.id !== exclude), fresh = newItems().filter(p => p.id !== exclude);
@@ -131,7 +137,7 @@ function pickNext(exclude){
   if (due.length) return due[0];
   if (fresh.length) return fresh[0];
   // everything seen and not due: practise weakest item so the learner can always continue
-  const all = window.PHRASES.filter(p => p.lvl <= st.level && p.id !== exclude).sort((a,b) => item(a.id).box - item(b.id).box || item(a.id).due - item(b.id).due);
+  const all = pool().filter(p => p.id !== exclude).sort((a,b) => item(a.id).box - item(b.id).box || item(a.id).due - item(b.id).due);
   return all[0] || window.PHRASES[0];
 }
 function exerciseType(id){
@@ -153,6 +159,7 @@ function recordResult(p, best, tries){
   return {msg, wasNew};
 }
 function adaptLevel(){
+  if (S.topic) return '';
   const h = st.hist.slice(-6); if (h.length < 6) return '';
   const avg = h.reduce((a,b) => a + b, 0) / h.length;
   if (st.level < 3 && mastery(st.level) >= 0.7 && avg >= 75){ st.level++; st.hist = []; return `Level up! You are now at level ${st.level} - ${LEVELS[st.level].name}.`; }
@@ -161,7 +168,7 @@ function adaptLevel(){
 }
 
 // ------------------------------------------------------------------ session / UI state
-const S = {view:'home', tab:'home', item:null, type:'repeat', phase:'ask', tries:0, best:null, res:null, live:'', typing:false, hint:false,
+const S = {topic:null, view:'home', tab:'home', item:null, type:'repeat', phase:'ask', tries:0, best:null, res:null, live:'', typing:false, hint:false,
            listening:false, done:0, total:0, sumScore:0, rec:null, msg:'', open:null, bookLevel:0};
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; render(); });
@@ -169,7 +176,7 @@ window.addEventListener('appinstalled', () => { deferredInstall = null; toast('I
 
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3500); }
 
-function startSession(){ S.done = 0; S.sumScore = 0; S.msg = ''; S.view = 'session'; S.total = SESSION_LEN; S.item = null; nextCard(); }
+function startSession(topic){ S.topic = topic || null; S.done = 0; S.sumScore = 0; S.msg = ''; S.view = 'session'; S.total = SESSION_LEN; S.item = null; nextCard(); }
 function nextCard(){
   if (S.done >= S.total){ S.view = 'summary'; render(); return; }
   const p = pickNext(S.item && S.item.id);
@@ -214,7 +221,7 @@ function resultView(p){
 function sessionView(){
   const p = S.item, lvl = LEVELS[p.lvl];
   const bar = `<div class="progress"><i style="width:${Math.round(100*S.done/S.total)}%"></i></div>
-    <div class="topline"><button class="link" data-act="quit">✕ Quit</button><span class="muted small">Card ${Math.min(S.done+1,S.total)} / ${S.total} · Level ${p.lvl}</span></div>`;
+    <div class="topline"><button class="link" data-act="quit">✕ Quit</button><span class="muted small">Card ${Math.min(S.done+1,S.total)} / ${S.total} · ${S.topic ? TOPICS[S.topic].label : 'Level '+p.lvl}</span></div>`;
   if (S.phase === 'intro') return bar + `<div class="card big"><span class="badge">New phrase</span>
       <h2 class="fr">${esc(p.fr)}</h2><p class="en">${esc(p.en)}</p><p class="say">${esc(p.say)}</p>${audioButtons(p)}</div>
       ${explain(p, true)}
@@ -239,6 +246,8 @@ function homeView(){
       <div class="progress"><i style="width:${pct}%"></i></div><div class="muted small">${pct}% of this level mastered · ${fresh} new phrases waiting</div></div>
     <button class="btn primary wide big" data-act="start">▶ Start today's lesson (${SESSION_LEN} phrases)</button>
     ${!canListen?`<div class="card warn">🎤 Voice recognition isn't available in this browser${isIOS&&standalone?' (iPhone home-screen apps can\'t use it - open the website in Safari)':' - use Chrome, Edge or Safari for speaking practice'}. You can still listen and type your answers.</div>`:''}
+    <div class="card"><b>Practice by topic</b><div class="topics">${Object.entries(TOPICS).map(([k,t]) => `<button class="btn topic" data-act="topic" data-v="${k}"><span class="ti">${t.icon}</span><b>${t.label}</b><span class="muted small">${t.ids.length} phrases · ${topicPct(k)}% learned</span></button>`).join('')}</div></div>
+    <button class="btn ghost wide" data-act="gotranslate">🌐 Translator: English ⇄ French</button>
     <div class="card"><b>How it works</b><ol class="how"><li>You <b>hear</b> a phrase and see a word-by-word explanation.</li><li>You <b>say it</b> out loud. I compare what I hear with the sentence and mark every word.</li><li>Phrases you struggle with come back sooner; phrases you know come back later. Your level adapts to you.</li></ol></div>
     ${install}`;
 }
@@ -266,7 +275,7 @@ function summaryView(){
   const avg = S.total ? Math.round(S.sumScore / S.total) : 0;
   return `<div class="card big center"><div class="trophy">🎉</div><h2>Lesson complete!</h2><p>Average pronunciation score: <b>${avg}%</b></p>
     ${S.msg?`<p class="levelmsg">${esc(S.msg)}</p>`:''}<p class="muted">${avg>=85?'Magnifique ! Your level will keep rising.':avg>=60?'Bien joué ! The tricky phrases will come back for review.':'Every beginner starts here. Short, daily practice works best.'}</p></div>
-    <div class="row"><button class="btn ghost" data-act="home">Home</button><button class="btn primary" data-act="start">Another lesson</button></div>`;
+    <div class="row"><button class="btn ghost" data-act="home">Home</button><button class="btn primary" data-act="${S.topic?'topic':'start'}" data-v="${S.topic||''}">Another lesson</button></div>`;
 }
 function onboardView(){
   return `<h1>Bienvenue ! 🇫🇷</h1><p>I'll teach you French by <b>listening</b> to you speak, <b>correcting</b> you, and <b>explaining the logic</b> of every sentence. Where are you starting from?</p>
@@ -277,14 +286,16 @@ function onboardView(){
 }
 function render(){
   const app = $('#app');
+  if (S.view === 'home') S.topic = null;
   const inSession = S.view === 'session' || S.view === 'summary';
   document.body.classList.toggle('hidenav', inSession || !st.onboarded);
   if (!st.onboarded) app.innerHTML = onboardView();
   else if (S.view === 'session') app.innerHTML = sessionView();
   else if (S.view === 'summary') app.innerHTML = summaryView();
-  else app.innerHTML = S.tab === 'book' ? bookView() : S.tab === 'settings' ? settingsView() : homeView();
+  else app.innerHTML = S.tab === 'translate' ? translateView() : S.tab === 'book' ? bookView() : S.tab === 'settings' ? settingsView() : homeView();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   window.scrollTo(0, 0);
+  if (S.view === 'home' && S.tab === 'translate' && st.onboarded) bindTranslate();
 }
 
 // ------------------------------------------------------------------ actions
@@ -330,6 +341,13 @@ document.addEventListener('click', e => {
   switch (a){
     case 'onboard': st.level = +t.dataset.v; st.onboarded = true; save(); render(); break;
     case 'start': startSession(); break;
+    case 'topic': startSession(t.dataset.v); break;
+    case 'gotranslate': S.view = 'home'; S.tab = 'translate'; render(); break;
+    case 'swap': T.dir = T.dir.split('|').reverse().join('|'); T.text = T.out || ''; T.out = ''; render(); break;
+    case 'tclear': T.text = ''; T.out = ''; $('#tin').value = ''; setOut(''); setNote(''); $('#tin').focus(); break;
+    case 'tspeak': case 'tslow': { const fr = T.dir === 'en|fr' ? T.out : T.text; if (fr && fr.trim()) speak(fr, a === 'tslow'); else toast('Nothing to read yet.'); break; }
+    case 'tcopy': if (T.out) { (navigator.clipboard ? navigator.clipboard.writeText(T.out) : Promise.reject()).then(() => toast('Copied'), () => toast('Could not copy')); } break;
+    case 'tmic': dictate(); break;
     case 'quit': try{S.rec&&S.rec.abort();}catch(_){} S.listening=false; speechSynthesis.cancel(); S.view='home'; S.tab='home'; render(); break;
     case 'home': S.view = 'home'; S.tab = 'home'; render(); break;
     case 'listen': speak(p.fr); break;
@@ -361,6 +379,70 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.dataset.act === 'showen'){ st.showEn = e.target.checked; save(); }
 });
+
+// ------------------------------------------------------------------ translator (English <-> French)
+const T = {dir:'en|fr', text:'', out:'', timer:null, ctl:null, cache:new Map(), mic:false};
+const LANGNAME = {en:'English', fr:'French'};
+const decodeHTML = h => new DOMParser().parseFromString(h, 'text/html').documentElement.textContent;
+function localMatch(text, dir){
+  const src = dir.split('|')[0], k = tokens(text).join(' '); if (!k) return null;
+  const p = window.PHRASES.find(p => tokens(src === 'en' ? p.en : p.fr).join(' ') === k);
+  return p ? (src === 'en' ? p.fr : p.en) : null;
+}
+function translateView(){
+  const [a, b] = T.dir.split('|');
+  return `<h1>Translator</h1>
+  <div class="dirbar"><span class="langtag">${LANGNAME[a]}</span><button class="btn ghost sm" data-act="swap" aria-label="Swap languages">⇄</button><span class="langtag">${LANGNAME[b]}</span></div>
+  <div class="card"><textarea id="tin" rows="4" maxlength="500" lang="${a}" placeholder="Type a word or sentence in ${LANGNAME[a]}…" autocomplete="off" autocapitalize="sentences" spellcheck="true"></textarea>
+    <div class="row nowrap tools">${canListen ? '<button class="btn ghost sm" data-act="tmic" id="tmic">🎤 Speak</button>' : ''}<button class="btn ghost sm" data-act="tclear">✕ Clear</button></div></div>
+  <div class="card tout"><div class="muted small">${LANGNAME[b]}</div><div id="tout" class="toutext" lang="${b}"></div>
+    <div class="row nowrap tools"><button class="btn ghost sm" data-act="tspeak">🔊 Listen</button><button class="btn ghost sm" data-act="tslow">🐢 Slow</button><button class="btn ghost sm" data-act="tcopy">📋 Copy</button></div></div>
+  <p class="muted small" id="tnote"></p>
+  <p class="muted small">Text you type is sent to the free MyMemory translation service. Phrases from this app's lessons are translated on your device, even offline. Machine translation can make mistakes - treat it as a helper, and check the Phrasebook for explained sentences.</p>`;
+}
+function setOut(t){ const o = $('#tout'); if (!o) return; o.textContent = t || ''; o.classList.toggle('empty', !t); }
+function setNote(t){ const n = $('#tnote'); if (n) n.textContent = t; }
+function bindTranslate(){
+  const i = $('#tin'); if (!i) return;
+  i.value = T.text; setOut(T.out);
+  i.addEventListener('input', () => { T.text = i.value; scheduleTranslate(); });
+  if (T.text && !T.out) scheduleTranslate();
+}
+function scheduleTranslate(){
+  clearTimeout(T.timer); if (T.ctl) T.ctl.abort();
+  const text = T.text.trim(), dir = T.dir;
+  if (!text){ T.out = ''; setOut(''); setNote(''); return; }
+  const local = localMatch(text, dir);
+  if (local){ T.out = local; setOut(local); setNote('From this app\'s lessons (works offline).'); return; }
+  const key = dir + '|' + text;
+  if (T.cache.has(key)){ T.out = T.cache.get(key); setOut(T.out); setNote(''); return; }
+  setNote('Translating…');
+  T.timer = setTimeout(() => doTranslate(text, dir, key), 350);
+}
+async function doTranslate(text, dir, key){
+  T.ctl = new AbortController();
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(dir), {signal:T.ctl.signal});
+    const j = await r.json();
+    let out = decodeHTML((j.responseData && j.responseData.translatedText) || '');
+    if (+j.responseStatus !== 200 || !out || /MYMEMORY WARNING/i.test(out)) throw new Error('unavailable');
+    T.cache.set(key, out);
+    if (T.text.trim() === text && T.dir === dir){ T.out = out; setOut(out); setNote(''); }
+  } catch(e){
+    if (e.name === 'AbortError') return;
+    setOut(''); setNote(navigator.onLine ? 'The translation service is busy or its daily limit was reached. Try again later.' : 'You are offline. Only phrases from the lessons can be translated offline.');
+  }
+}
+async function dictate(){
+  const b = $('#tmic');
+  if (T.mic){ try { S.rec && S.rec.stop(); } catch(e){} return; }
+  T.mic = true; if (b) b.textContent = '■ Stop';
+  try {
+    const alts = await listenOnce(t => { $('#tin').value = t; }, T.dir.startsWith('en') ? 'en-US' : 'fr-FR');
+    $('#tin').value = alts[0]; T.text = alts[0]; scheduleTranslate();
+  } catch(err){ if (err !== 'aborted') toast(err === 'no-speech' ? "I didn't hear anything." : 'Microphone problem (' + err + ').'); }
+  T.mic = false; const b2 = $('#tmic'); if (b2) b2.textContent = '🎤 Speak';
+}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.FC = {compare, tokens, bestOf}; // exposed for testing
