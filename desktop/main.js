@@ -34,7 +34,7 @@ app.whenReady().then(() => {
     if (!file.startsWith(ROOT)) return new Response('Forbidden', { status: 403 });
     return net.fetch(pathToFileURL(file).toString());
   });
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' || perm === 'audioCapture' || perm === 'geolocation'));
   create();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) create(); });
 });

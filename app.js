@@ -272,12 +272,13 @@ function settingsView(){
     <label class="field check"><input type="checkbox" ${st.showEn?'checked':''} data-act="showen"> Show English translation on "listen &amp; repeat" cards</label></div>
   <div class="card"><b>Your level</b><div class="chips" style="margin-top:.5rem">${[1,2,3].map(l => `<button class="chip ${st.level===l?'on':''}" data-act="setlevel" data-v="${l}">${l} · ${LEVELS[l].name}</button>`).join('')}</div>
     <p class="muted small">The app adjusts this automatically, but you can set it yourself.</p></div>
+  <div class="card" id="loccard"></div>
   <div class="card"><b>Offline use</b><p class="muted small" id="offl">Checking…</p></div>
   <div class="card"><b>Microphone / voice</b><p class="muted small">Speech recognition: ${canListen?'✅ available':'❌ not available'}<br>French voice: ${frVoice?'✅ '+esc(frVoice.name):'⚠️ none found - install a French voice in your device\'s language settings'}</p>
     <button class="btn ghost" data-act="listen-test">🔊 Test French voice</button></div>
   ${deferredInstall?`<button class="btn ghost wide" data-act="install">⬇️ Install this app</button>`:''}
   <button class="btn danger wide" data-act="reset">Reset all progress</button>
-  <p class="muted small center">All progress is stored only on this device.</p>`;
+  <p class="muted small center">All progress is stored only on this device. Location is shared only if you turn it on above.</p>`;
 }
 function summaryView(){
   const avg = S.total ? Math.round(S.sumScore / S.total) : 0;
@@ -304,7 +305,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   window.scrollTo(0, 0);
   if (S.view === 'home' && S.tab === 'translate' && st.onboarded) bindTranslate();
-  if (S.view === 'home' && S.tab === 'settings') offlineStatus();
+  if (S.view === 'home' && S.tab === 'settings'){ offlineStatus(); window.LOC && LOC.mount(); }
   if (S.view === 'home' && S.tab === 'bible' && st.onboarded && typeof bindBible === 'function') bindBible();
 }
 

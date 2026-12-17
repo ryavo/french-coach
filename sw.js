@@ -1,6 +1,6 @@
 // French Coach service worker: everything (lessons + both Bibles) is stored so the app works with no internet.
-const CACHE = 'french-coach-v8';
-const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'content.js', 'bible.js', 'manifest.webmanifest',
+const CACHE = 'french-coach-v9';
+const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'content.js', 'bible.js', 'locate.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const BIBLE = ['bible/kjv.json', 'bible/martin.json'];
 
