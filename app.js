@@ -298,10 +298,11 @@ function render(){
   if (!st.onboarded) app.innerHTML = onboardView();
   else if (S.view === 'session') app.innerHTML = sessionView();
   else if (S.view === 'summary') app.innerHTML = summaryView();
-  else app.innerHTML = S.tab === 'translate' ? translateView() : S.tab === 'book' ? bookView() : S.tab === 'settings' ? settingsView() : homeView();
+  else app.innerHTML = S.tab === 'bible' ? bibleView() : S.tab === 'translate' ? translateView() : S.tab === 'book' ? bookView() : S.tab === 'settings' ? settingsView() : homeView();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   window.scrollTo(0, 0);
   if (S.view === 'home' && S.tab === 'translate' && st.onboarded) bindTranslate();
+  if (S.view === 'home' && S.tab === 'bible' && st.onboarded && typeof bindBible === 'function') bindBible();
 }
 
 // ------------------------------------------------------------------ actions

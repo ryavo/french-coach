@@ -12,6 +12,7 @@ explains the logic of each sentence word by word, and adapts to your level (A1 â
 
 ## Features
 - Practice by topic: Greetings, Numbers & Time, Family, Food, Travel, Shopping, Health and Weather.
+- Bible (KJV English + Martin 1744 French, public domain): read any chapter, search words or verses in either language.
 - Translator: English â‡„ French, type or speak, with instant results (uses the free MyMemory service for text beyond the app's own phrases).
 
 ## Notes
