@@ -1,4 +1,4 @@
-# French Coach 🇫🇷
+# French Coach 🇫🇷 - For my Christine
 
 Learn French by **speaking out loud**. The app listens, marks every word you say, corrects your pronunciation,
 explains the logic of each sentence word by word, and adapts to your level (A1 → A2) using spaced repetition.
