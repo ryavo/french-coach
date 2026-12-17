@@ -1,20 +1,21 @@
 // French Coach - opt-in location sharing.
 // The user turns it on (with a clear consent step), gets a private link, and sends it to whoever they choose.
 // Positions are encrypted on the device (AES-GCM) with a key that lives only in the link's #fragment,
-// then stored in the app owner's free Supabase database (see supabase-setup.sql), which only ever holds scrambled data.
+// then stored on the app owner's own server (Docker stack in server/), which only ever holds scrambled data.
 // Stopping deletes the key, so the old link stops working. Sharing only runs while the app is open, and a banner
 // shows it on every screen.
 (function(){
 'use strict';
-// Fill these two in from Supabase > Project Settings > API (the "anon / publishable" key is meant to be public).
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
-const configured = !!(SUPABASE_URL && SUPABASE_KEY);
+// The HTTPS address of the location server (server/ folder, LOC_DOMAIN in its .env), e.g. 'https://loc.example.com'.
+// Leave empty to keep the feature switched off.
+const LOC_SERVER = '';
+const configured = /^https:\/\/./.test(LOC_SERVER) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(LOC_SERVER);
 async function rpc(fn, args){
-  const res = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method: 'POST', cache: 'no-store',
-    headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY}, body: JSON.stringify(args)});
+  const res = await fetch(LOC_SERVER.replace(/\/$/, '') + '/rpc/' + fn, {method: 'POST', cache: 'no-store',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(args)});
   if (!res.ok) throw new Error('server ' + res.status);
-  return res.json();
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
 }
 const SITE = 'https://ryavo.github.io/french-coach/';
 const KEYST = 'frenchcoach.loc';
