@@ -15,6 +15,20 @@ explains the logic of each sentence word by word, and adapts to your level (A1 �
 - Bible (KJV English + Martin 1744 French, public domain): read any chapter, search words or verses in either language.
 - Translator: English ⇄ French, type or speak, with instant results (uses the free MyMemory service for text beyond the app's own phrases).
 
+## Desktop apps (Windows, macOS, Linux) - fully offline
+Download from the [Releases page](https://github.com/ryavo/french-coach/releases):
+- **Windows:** `FrenchCoach-Windows-x64.zip` - extract anywhere (e.g. D:\), run `French Coach.exe`. Portable: progress is saved in a `data` folder next to the app, nothing is installed on C:.
+- **macOS:** `FrenchCoach-macOS-AppleSilicon.zip` (M1/M2/M3/M4) or `FrenchCoach-macOS-Intel.zip` - see *HOW TO OPEN ON MAC.txt* inside (the app is not Apple-signed).
+- **Linux:** `FrenchCoach-Linux-x64.tar.gz` - extract, run `./French-Coach.sh`; `./install-menu-shortcut.sh` adds it to your menu.
+
+The desktop apps contain everything (lessons, phrasebook, both Bibles) and need no internet. Voice *recognition* is not available
+in the desktop apps (it relies on the browser's online speech service): for speaking practice use the website in Chrome, Edge or Safari.
+
+**Phones and tablets:** open the website and install it (Android: *Install app*; iPhone/iPad: Share → *Add to Home Screen*).
+After the first visit everything is stored on the device and works offline (Settings shows "Ready offline").
+
+Build the desktop apps yourself: download the Electron v33.4.11 zips into a folder, then `python desktop/build_desktop.py <that folder>`.
+
 ## Notes
 - Speech recognition uses your browser's built-in service (Chrome, Edge, Safari). Firefox has no speech recognition: you can still listen and type.
 - Everything is stored on your device only. No account, no tracking.

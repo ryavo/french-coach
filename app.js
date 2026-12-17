@@ -53,7 +53,8 @@ function speak(text, slow){
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const canListen = !!SR && !(isIOS && standalone); // iOS home-screen apps cannot use speech recognition
+const isElectron = /Electron/i.test(navigator.userAgent); // desktop-app build: no Google speech service available
+const canListen = !!SR && !isElectron && !(isIOS && standalone); // iOS home-screen apps cannot use speech recognition
 function listenOnce(onInterim, lang){
   return new Promise((resolve, reject) => {
     const r = new SR(); let alts = [], finished = false;
@@ -251,7 +252,7 @@ function homeView(){
     <div class="card"><div class="lvl"><b>Level ${L}: ${LEVELS[L].name}</b><span class="muted">${LEVELS[L].cef}</span></div>
       <div class="progress"><i style="width:${pct}%"></i></div><div class="muted small">${pct}% of this level mastered · ${fresh} new phrases waiting</div></div>
     <button class="btn primary wide big" data-act="start">▶ Start today's lesson (${SESSION_LEN} phrases)</button>
-    ${!canListen?`<div class="card warn">🎤 Voice recognition isn't available in this browser${isIOS&&standalone?' (iPhone home-screen apps can\'t use it - open the website in Safari)':' - use Chrome, Edge or Safari for speaking practice'}. You can still listen and type your answers.</div>`:''}
+    ${!canListen?`<div class="card warn">🎤 Voice recognition isn't available in this browser${isElectron?' in the desktop app (open the website in Chrome or Edge for voice practice)':isIOS&&standalone?' (iPhone home-screen apps can\'t use it - open the website in Safari)':' - use Chrome, Edge or Safari for speaking practice'}. You can still listen and type your answers.</div>`:''}
     <div class="card"><b>Practice by topic</b><div class="topics">${Object.entries(TOPICS).map(([k,t]) => `<button class="btn topic" data-act="topic" data-v="${k}"><span class="ti">${t.icon}</span><b>${t.label}</b><span class="muted small">${t.ids.length} phrases · ${topicPct(k)}% learned</span></button>`).join('')}</div></div>
     <button class="btn ghost wide" data-act="gotranslate">🌐 Translator: English ⇄ French</button>
     <div class="card"><b>How it works</b><ol class="how"><li>You <b>hear</b> a phrase and see a word-by-word explanation.</li><li>You <b>say it</b> out loud. I compare what I hear with the sentence and mark every word.</li><li>Phrases you struggle with come back sooner; phrases you know come back later. Your level adapts to you.</li></ol></div>
@@ -271,6 +272,7 @@ function settingsView(){
     <label class="field check"><input type="checkbox" ${st.showEn?'checked':''} data-act="showen"> Show English translation on "listen &amp; repeat" cards</label></div>
   <div class="card"><b>Your level</b><div class="chips" style="margin-top:.5rem">${[1,2,3].map(l => `<button class="chip ${st.level===l?'on':''}" data-act="setlevel" data-v="${l}">${l} · ${LEVELS[l].name}</button>`).join('')}</div>
     <p class="muted small">The app adjusts this automatically, but you can set it yourself.</p></div>
+  <div class="card"><b>Offline use</b><p class="muted small" id="offl">Checking…</p></div>
   <div class="card"><b>Microphone / voice</b><p class="muted small">Speech recognition: ${canListen?'✅ available':'❌ not available'}<br>French voice: ${frVoice?'✅ '+esc(frVoice.name):'⚠️ none found - install a French voice in your device\'s language settings'}</p>
     <button class="btn ghost" data-act="listen-test">🔊 Test French voice</button></div>
   ${deferredInstall?`<button class="btn ghost wide" data-act="install">⬇️ Install this app</button>`:''}
@@ -302,7 +304,19 @@ function render(){
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   window.scrollTo(0, 0);
   if (S.view === 'home' && S.tab === 'translate' && st.onboarded) bindTranslate();
+  if (S.view === 'home' && S.tab === 'settings') offlineStatus();
   if (S.view === 'home' && S.tab === 'bible' && st.onboarded && typeof bindBible === 'function') bindBible();
+}
+
+async function offlineStatus(){
+  const el = $('#offl'); if (!el) return;
+  if (isElectron || location.protocol === 'app:'){ el.textContent = '✅ This desktop app has everything built in: lessons, Bible (English and French) and the phrasebook work without internet. Only the Translator needs a connection for new sentences.'; return; }
+  try {
+    const ok = await caches.match('bible/martin.json') && await caches.match('bible/kjv.json') && await caches.match('app.js');
+    el.innerHTML = ok ? '✅ Ready offline: lessons, Phrasebook, Bible (English + French) and French voice all work without internet. Voice recognition and the Translator still need a connection.'
+      : '⏳ Not saved for offline use yet. Stay online for a minute and reopen the app; everything will be stored on this device.';
+    if (!ok && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('cache-bible');
+  } catch(e){ el.textContent = 'Offline storage is not available in this browser.'; }
 }
 
 // ------------------------------------------------------------------ actions

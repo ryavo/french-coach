@@ -1,0 +1,12 @@
+{
+  "name": "french-coach",
+  "productName": "French Coach",
+  "version": "1.0.0",
+  "description": "French Coach - For my Christine. Learn French by speaking; works fully offline.",
+  "main": "main.js",
+  "author": "ryavo",
+  "license": "MIT",
+  "scripts": {
+    "build": "python build_desktop.py ../../.fc-build/electron"
+  }
+}
