@@ -233,7 +233,7 @@ function homeView(){
   const pct = Math.round(100 * mastery(L));
   const install = deferredInstall ? `<button class="btn ghost wide" data-act="install">⬇️ Install this app on your device</button>`
     : (!standalone && isIOS ? `<p class="muted small">To install on iPhone/iPad: tap <b>Share</b> → <b>Add to Home Screen</b>.</p>` : '');
-  return `<h1>Bonjour 👋</h1><p class="dedic">French Coach · <i>For my Christine</i> ❤️</p>
+  return `<h1>Bonjour Christine 👋</h1><p class="dedic">French Coach · <i>For my Christine</i> ❤️</p>
     <div class="stats"><div><b>${st.streak}</b><span>day streak</span></div><div><b>${st.xp}</b><span>points</span></div><div><b>${due}</b><span>to review</span></div></div>
     <div class="card"><div class="lvl"><b>Level ${L}: ${LEVELS[L].name}</b><span class="muted">${LEVELS[L].cef}</span></div>
       <div class="progress"><i style="width:${pct}%"></i></div><div class="muted small">${pct}% of this level mastered · ${fresh} new phrases waiting</div></div>
