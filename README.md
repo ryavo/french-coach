@@ -11,7 +11,7 @@ explains the logic of each sentence word by word, and adapts to your level (A1 �
 - **Mac Safari:** File → *Add to Dock*.
 
 ## Features
-- Practice by topic: Food & Drink and Travel.
+- Practice by topic: Greetings, Numbers & Time, Family, Food, Travel, Shopping, Health and Weather.
 - Translator: English ⇄ French, type or speak, with instant results (uses the free MyMemory service for text beyond the app's own phrases).
 
 ## Notes

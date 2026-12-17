@@ -19,7 +19,13 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const P = id => window.PHRASES.find(p => p.id === id);
 const TOPICS = {
   food:{label:'Food & Drink', icon:'🍽️', ids:['l1-18','l1-19','l1-20','l2-03','l2-05','l2-06','l2-07','l2-16','l2-17','l2-18','l3-01','l3-02','l3-12','l3-16','l3-17']},
-  travel:{label:'Travel', icon:'✈️', ids:['l1-12','l1-13','l2-09','l2-14','l2-19','l2-20','l2-21','l3-03','l3-06','l3-13','l3-14','l3-15','l3-18','l3-19']}
+  travel:{label:'Travel', icon:'✈️', ids:['l1-12','l1-13','l2-09','l2-14','l2-19','l2-20','l2-21','l3-03','l3-06','l3-13','l3-14','l3-15','l3-18','l3-19']},
+  greet:{label:'Greetings & Basics', icon:'👋', ids:['l1-01','l1-02','l1-03','l1-04','l1-05','l1-06','l1-07','l1-09','l1-10','l1-11','l1-13','l1-14','l2-04','l2-08','l3-05','l3-11']},
+  numbers:{label:'Numbers & Time', icon:'🔢', ids:['l1-15','l1-16','l1-17','l2-13','l2-14','l2-15','l2-09','l2-10','l3-18']},
+  family:{label:'Family & People', icon:'👨‍👩‍👧', ids:['l1-08','l1-21','l2-01','l2-02','l2-22','l2-23','l2-11','l3-20']},
+  shopping:{label:'Shopping', icon:'🛍️', ids:['l1-22','l2-10','l2-15','l2-24','l2-25','l2-26','l3-21','l3-19']},
+  health:{label:'Health & Emergencies', icon:'🏥', ids:['l1-23','l1-24','l2-27','l2-28','l3-22','l3-23','l1-09','l1-10']},
+  weather:{label:'Weather & Days', icon:'🌦️', ids:['l1-25','l2-29','l2-30','l3-24','l2-12','l3-06','l3-07']}
 };
 const pool = () => S.topic ? window.PHRASES.filter(p => TOPICS[S.topic].ids.includes(p.id)) : window.PHRASES.filter(p => p.lvl <= st.level);
 const topicPct = k => Math.round(100 * TOPICS[k].ids.filter(id => st.items[id] && st.items[id].box >= 2).length / TOPICS[k].ids.length);
